@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+python-dotenv
+pytest
+httpx
+bcrypt
+python-jose[cryptography]
+pydantic[email]
+qrcode[pil]
+python-barcode
+websockets
+

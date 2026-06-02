@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Reservent | Gestión de Eventos Premium</title>
+    <!-- Modern Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta name="theme-color" content="#07080d">
+    <!-- Preconnect to image CDN -->
+    <link rel="preconnect" href="https://images.unsplash.com">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" as="style">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <!-- Custom CSS -->
+    <link rel="preload" href="styles.css?v=3.6.0" as="style">
+    <link rel="preload" href="bg-abstract.jpg" as="image">
+    <link rel="stylesheet" href="styles.css?v=3.6.0">
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <script src="app.js?v=3.4.1" defer></script>
+
+    <!-- Anti-FOUC Critical CSS -->
+    <style>
+        body { margin: 0; background-color: #030407; }
+        .app-loading-screen {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #030407;
+            z-index: 999999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease-in-out, visibility 0.5s ease-in-out;
+        }
+        .app-loading-screen.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .loading-brand {
+            font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+            font-size: 28px;
+            font-weight: 700;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+            animation: pulseLogo 2s infinite ease-in-out;
+        }
+        .loading-brand .dot { color: #8b5cf6; }
+        @keyframes pulseLogo {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        /* Hide main UI until fully loaded */
+        #mainHeader, .app-container {
+            opacity: 0;
+            transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        body.loaded #mainHeader, body.loaded .app-container {
+            opacity: 1;
+        }
+    </style>
+
+</head>
+<body>
+    <div id="appLoadingScreen" class="app-loading-screen">
+        <span class="loading-brand">Reservent<span class="dot">.</span></span>
+    </div>
+    <!-- Synchronously apply theme from localStorage before render to prevent FOUC (flash of unstyled content) -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('reservent_theme') || 'dark';
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-theme');
+            }
+        })();
+    </script>
+
+    <!-- Glowing background elements for deep visual aesthetic -->
+    <div class="glowing-bg-circle glowing-bg-1"></div>
+    <div class="glowing-bg-circle glowing-bg-2"></div>
+
+    <!-- Global Premium Overlay for Blur Effect -->
+    <div id="globalPremiumOverlay" class="global-premium-overlay hidden"></div>
+
+    <!-- Global Premium Navbar -->
+    <header id="mainHeader" class="main-header">
+        <div class="header-container">
+            <div id="headerLeft" class="header-left">
+                <span id="headerBrand" class="header-brand">Reservent</span>
+                <a href="#" id="headerBackBtn" class="header-back-btn hidden">
+                    <span class="back-arrow">←</span> <span id="headerBackText">Configuración de Cuenta</span>
+                </a>
+            </div>
+            <nav id="headerNav" class="header-nav">
+                <a href="#" class="nav-link active" id="navEvents">Eventos</a>
+                <a href="#" class="nav-link hidden" id="navMyEvents">Mis Eventos</a>
+                <a href="#" class="nav-link hidden" id="navMyTickets">Mis Tickets</a>
+                <a href="#" class="nav-link hidden" id="navProfile">Perfil</a>
+                <a href="#" class="nav-link hidden" id="navValidator">Validar Tickets</a>
+            </nav>
+            <div id="headerRight" class="header-right">
+                <button class="hamburger-btn" id="btnHamburger" aria-label="Menú">
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
+                    <span class="hamburger-line"></span>
+                </button>
+                <div class="header-icons-group">
+                    <button class="nav-icon-btn" aria-label="Cambiar Tema" id="btnThemeToggle">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg icon-sun">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+                        </svg>
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg icon-moon">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+                        </svg>
+                    </button>
+                    <div class="header-icon-wrapper" style="position: relative;">
+                        <button class="nav-icon-btn" aria-label="Notificaciones" id="btnNotifications">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.84 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+                            </svg>
+                            <span class="notification-badge hidden">0</span>
+                        </button>
+                        <!-- System notifications dropdown -->
+                        <div id="notificationDropdown" class="notification-dropdown hidden">
+                            <div class="dropdown-header">
+                                <span class="dropdown-title">Notificaciones</span>
+                                <button type="button" id="btnMarkAllRead" class="btn-text-action">Marcar todo leído</button>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <div id="notificationsContainer" class="notifications-list">
+                                <!-- Dynamic content -->
+                            </div>
+                            <div class="notification-dropdown-footer">
+                                <button type="button" id="btnClearAllNotifs" class="btn-clear-notifs" style="display: inline-flex; align-items: center; gap: 0.35rem; justify-content: center; width: 100%;">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 14px; height: 14px;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                                    </svg>
+                                    Limpiar todas
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="nav-icon-btn" aria-label="Ayuda" id="btnHelp">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="icon-svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+                        </svg>
+                    </button>
+                </div>
+                <button id="btnNavLogin" class="btn-primary btn-nav-login">Iniciar Sesión</button>
+                <div class="header-avatar-wrapper hidden" style="position: relative;">
+                    <div id="headerAvatar" class="header-avatar">JP</div>
+                    <!-- User premium dropdown menu -->
+                    <div id="avatarDropdown" class="avatar-dropdown hidden">
+                        <div class="dropdown-profile-header">
+                            <div class="dropdown-user-avatar" id="dropdownAvatarInitials">JP</div>
+                            <div class="dropdown-user-info">
+                                <span class="user-name" id="dropdownUserName">Usuario</span>
+                                <span class="user-email" id="dropdownUserEmail">correo@ejemplo.com</span>
+                            </div>
+                        </div>
+                        <div class="dropdown-divider"></div>
+                        <a href="#" class="dropdown-item" id="ddMyProfile">
+                            <span class="dd-icon-svg"><!-- person icon --><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg></span>
+                            <span>Mi Perfil</span>
+                        </a>
+                        <a href="#" class="dropdown-item" id="ddConfig">
+                            <span class="dd-icon-svg"><!-- settings icon --><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /></svg></span>
+                            <span>Configuración</span>
+                        </a>
+                        <a href="#" class="dropdown-item" id="ddHelpCenter">
+                            <span class="dd-icon-svg"><!-- help icon --><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" /></svg></span>
+                            <span>Centro de Ayuda</span>
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="#" class="dropdown-item text-danger" id="ddLogout">
+                            <span class="dd-icon-svg"><!-- logout icon --><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="16" height="16"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9" /></svg></span>
+                            <span>Cerrar Sesión</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container" id="mainContainer">
+        <!-- Logo Header for Login/Register -->
+        <div class="brand hidden" id="brandLogo">
+            <h1 class="logo-text">Reservent<span class="dot">.</span></h1>
+            <p class="subtitle">Gestión de eventos premium & tickets digitales</p>
+        </div>
+
+        <!-- Notification Toast -->
+        <div id="notification" class="notification hidden">
+            <span id="notifMessage"></span>
+        </div>
+
+        <!-- Auth Card (Glassmorphic & Adaptive) -->
+        <div class="auth-card" id="authCard">
+
+            <!-- ========================================== -->
+            <!-- 1. LOGIN VIEW                              -->
+            <!-- ========================================== -->
+            <div id="loginView" class="view-section hidden">
+                <h2 class="stagger-item">Iniciar Sesión</h2>
+                <p class="view-desc stagger-item">Accede a tu cuenta para gestionar tus eventos y tickets.</p>
+                <form id="loginForm" class="auth-form">
+                    <div class="input-group stagger-item">
+                        <label for="loginEmail">Correo Electrónico</label>
+                        <input type="email" id="loginEmail" placeholder="ejemplo@unal.edu.co" required autocomplete="username email">
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="loginPassword">Contraseña</label>
+                        <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+                    </div>
+                    <div class="forgot-password-link-container stagger-item" style="text-align: right; margin-top: -0.5rem; margin-bottom: 0.5rem;">
+                        <a href="#" id="toRecoverRequest" style="color: var(--primary); font-size: 0.85rem; text-decoration: none; font-weight: 500;">¿Olvidaste tu contraseña?</a>
+                    </div>
+                    <button type="submit" class="btn-primary stagger-item" id="loginBtn">Entrar al Sistema</button>
+                </form>
+                <p class="switch-view stagger-item">¿No tienes cuenta? <a href="#" id="toRegister">Regístrate aquí</a></p>
+                <p class="switch-view stagger-item" style="margin-top: 0.5rem; font-size: 0.85rem;"><a href="#" id="toEventsGuest" style="color: var(--primary); text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 0.25rem;"><span class="arrow">←</span> Explorar eventos como invitado</a></p>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 2. REGISTER VIEW                           -->
+            <!-- ========================================== -->
+            <div id="registerView" class="view-section hidden">
+                <h2 class="stagger-item">Crear Cuenta</h2>
+                <p class="view-desc stagger-item">Únete a Reservent y descubre nuevos eventos.</p>
+                <form id="registerForm" class="auth-form">
+                    <div class="input-group stagger-item">
+                        <label for="regName">Nombre Completo</label>
+                        <input type="text" id="regName" placeholder="Juan Pérez" required autocomplete="name">
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="regEmail">Correo Electrónico</label>
+                        <input type="email" id="regEmail" placeholder="ejemplo@unal.edu.co" required autocomplete="email">
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="regPassword">Contraseña</label>
+                        <input type="password" id="regPassword" placeholder="Mínimo 8 caracteres" required autocomplete="new-password">
+                        <p class="input-help">Usa mayúscula, minúscula y número para proteger tu cuenta.</p>
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="regConfirm">Confirmar Contraseña</label>
+                        <input type="password" id="regConfirm" placeholder="Repite tu contraseña" required autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="btn-primary stagger-item" id="registerBtn">Registrarse</button>
+                </form>
+                <p class="switch-view stagger-item">¿Ya tienes cuenta? <a href="#" id="toLogin">Inicia sesión</a></p>
+                <p class="switch-view stagger-item" style="margin-top: 0.5rem; font-size: 0.85rem;"><a href="#" id="toEventsGuestRegister" style="color: var(--primary); text-decoration: none; font-weight: 500; display: inline-flex; align-items: center; gap: 0.25rem;"><span class="arrow">←</span> Explorar eventos como invitado</a></p>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- RR. RECOVER REQUEST VIEW                  -->
+            <!-- ========================================== -->
+            <div id="recoverRequestView" class="view-section hidden">
+                <div class="back-nav stagger-item">
+                    <a href="#" class="back-to-login-link" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-main); text-decoration: none; font-size: 1rem; font-weight: 600; margin-bottom: 1.5rem;"><span class="arrow" style="font-size: 1.25rem;">←</span> Recuperar Contraseña</a>
+                </div>
+                <p class="view-desc stagger-item">Ingresa tu correo para recibir un código de recuperación temporal de 6 dígitos.</p>
+                <form id="recoverRequestForm" class="auth-form">
+                    <div class="input-group stagger-item">
+                        <label for="recoverReqEmail">Correo Electrónico</label>
+                        <input type="email" id="recoverReqEmail" placeholder="ejemplo@unal.edu.co" required autocomplete="email">
+                    </div>
+                    <button type="submit" class="btn-primary stagger-item" id="recoverReqBtn">Enviar código de recuperación</button>
+                </form>
+                <p class="switch-view stagger-item"><a href="#" class="back-to-login-link">Volver a iniciar sesión</a></p>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- RS. RECOVER RESET VIEW                    -->
+            <!-- ========================================== -->
+            <div id="recoverResetView" class="view-section hidden">
+                <div class="back-nav stagger-item">
+                    <a href="#" class="back-to-login-link" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-main); text-decoration: none; font-size: 1rem; font-weight: 600; margin-bottom: 1.5rem;"><span class="arrow" style="font-size: 1.25rem;">←</span> Restablecer Contraseña</a>
+                </div>
+                <p class="view-desc stagger-item">Ingresa el código de 6 dígitos enviado y tu nueva contraseña de alta seguridad.</p>
+                <form id="recoverResetForm" class="auth-form">
+                    <div class="input-group stagger-item">
+                        <label for="recoverResetCode">Código de Recuperación (6 dígitos)</label>
+                        <input type="text" id="recoverResetCode" placeholder="123456" pattern="\d{6}" inputmode="numeric" maxlength="6" required autocomplete="one-time-code">
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="recoverNewPassword">Nueva Contraseña</label>
+                        <input type="password" id="recoverNewPassword" placeholder="Mínimo 8 caracteres, 1 mayúscula, 1 especial" required autocomplete="new-password">
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="recoverConfirmPassword">Confirmar Nueva Contraseña</label>
+                        <input type="password" id="recoverConfirmPassword" placeholder="Repite la nueva contraseña" required autocomplete="new-password">
+                    </div>
+
+                    <div class="validation-info-box stagger-item" style="background-color: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.25rem; margin-top: 1rem;">
+                        <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.75rem;">Requisitos de la nueva contraseña:</h4>
+                        <ul style="list-style: none; display: flex; flex-direction: column; gap: 0.5rem;">
+                            <li id="rcValLength" style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); transition: var(--transition);">
+                                <span class="check-icon" style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-light); display: inline-flex; justify-content: center; align-items: center; color: transparent;">✓</span>
+                                Mínimo 8 caracteres
+                            </li>
+                            <li id="rcValUpper" style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); transition: var(--transition);">
+                                <span class="check-icon" style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-light); display: inline-flex; justify-content: center; align-items: center; color: transparent;">✓</span>
+                                Al menos una letra mayúscula
+                            </li>
+                            <li id="rcValLower" style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); transition: var(--transition);">
+                                <span class="check-icon" style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-light); display: inline-flex; justify-content: center; align-items: center; color: transparent;">✓</span>
+                                Al menos una letra minúscula
+                            </li>
+                            <li id="rcValNumber" style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); transition: var(--transition);">
+                                <span class="check-icon" style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-light); display: inline-flex; justify-content: center; align-items: center; color: transparent;">✓</span>
+                                Al menos un número
+                            </li>
+                            <li id="rcValSpecial" style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); transition: var(--transition);">
+                                <span class="check-icon" style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-light); display: inline-flex; justify-content: center; align-items: center; color: transparent;">✓</span>
+                                Al menos un carácter especial (ej. !, @, #, $, %)
+                            </li>
+                            <li id="rcValMatch" style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-muted); transition: var(--transition);">
+                                <span class="check-icon" style="width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--text-light); display: inline-flex; justify-content: center; align-items: center; color: transparent;">✓</span>
+                                Las contraseñas coinciden
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="form-actions-row stagger-item" style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin-top: 1.5rem;">
+                        <button type="button" class="btn-outline back-to-login-link">Cancelar</button>
+                        <button type="button" class="btn-outline" id="resendRCBtn">Reenviar código</button>
+                        <button type="submit" class="btn-primary" id="saveRCBtn" disabled>Restablecer Contraseña</button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- ========================================== -->
+            <!-- 3. DASHBOARD VIEW (MI PERFIL)              -->
+            <!-- ========================================== -->
+            <div id="dashboardView" class="view-section hidden">
+                <div class="dashboard-header-text stagger-item">
+                    <h2>Mi Perfil</h2>
+                    <p class="view-desc">Gestiona tu información personal y configuración de cuenta.</p>
+                </div>
+                
+                <div class="profile-card-content dashboard-layout-grid">
+                    <!-- Left Column: User Details -->
+                    <div class="profile-details-column stagger-item">
+                        <div class="user-profile-header">
+                            <div class="user-avatar" id="userAvatar">JP</div>
+                            <div class="user-header-info">
+                                <h3 id="profileHeaderName">Juan Pérez</h3>
+                                <p id="profileHeaderEmail">juan.perez@ejemplo.com</p>
+                                <span class="badge badge-success"><span class="badge-dot">●</span> Activo</span>
+                            </div>
+                        </div>
+
+                        <div class="profile-details-grid">
+                            <div class="detail-item">
+                                <span class="detail-label">NOMBRE COMPLETO</span>
+                                <span class="detail-value" id="profileFullName">Juan Pérez</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">CORREO ELECTRÓNICO</span>
+                                <span class="detail-value" id="profileEmail">juan.perez@ejemplo.com</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">FECHA DE REGISTRO</span>
+                                <span class="detail-value" id="profileRegisterDate">15 de Octubre de 2023</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">ROL</span>
+                                <span class="detail-value" id="profileRole">Administrador</span>
+                            </div>
+                        </div>
+
+                        <div class="profile-actions-row">
+                            <button type="button" class="btn-danger-outline" id="deleteAccountBtn">Eliminar Cuenta</button>
+                            <button type="button" class="btn-outline" id="changePasswordBtn">Cambiar Contraseña</button>
+                            <button type="button" class="btn-primary" id="toEditProfileBtn">Editar Información</button>
+                        </div>
+                    </div>
+
+                    <!-- Right Column: Interactive Digital Ticket Preview -->
+                    <div class="profile-ticket-column stagger-item">
+                        <div class="digital-ticket-wrapper">
+                            <div class="holographic-card">
+                                <div class="ticket-glowing-glow"></div>
+                                <div class="ticket-header">
+                                    <div class="ticket-brand">
+                                        <span class="ticket-logo">Reservent</span>
+                                    </div>
+                                    <div class="ticket-chip"></div>
+                                </div>
+                                
+                                <div class="ticket-body">
+                                    <div class="ticket-event-details">
+                                        <span class="ticket-label">TARJETA DE ACCESO</span>
+                                        <h3 class="ticket-title">Tu ticket digital aparecerá en Mis Entradas</h3>
+                                    </div>
+                                    <div class="ticket-user-meta">
+                                        <div class="meta-row">
+                                            <span class="meta-label">TITULAR DEL TICKET</span>
+                                            <span class="meta-val" id="ticketHolderName">Juan Pérez</span>
+                                        </div>
+                                        <div class="meta-row">
+                                            <span class="meta-label">CORREO REGISTRADO</span>
+                                            <span class="meta-val" id="ticketHolderEmail">juan.perez@ejemplo.com</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="ticket-divider">
+                                    <div class="cutout-left"></div>
+                                    <div class="dotted-line"></div>
+                                    <div class="cutout-right"></div>
+                                </div>
+                                
+                                <div class="ticket-footer">
+                                    <div class="ticket-code-section">
+                                        <div class="barcode">
+                                            <div class="bar bar-1"></div>
+                                            <div class="bar bar-2"></div>
+                                            <div class="bar bar-3"></div>
+                                            <div class="bar bar-4"></div>
+                                            <div class="bar bar-1"></div>
+                                            <div class="bar bar-3"></div>
+                                            <div class="bar bar-2"></div>
+                                            <div class="bar bar-4"></div>
+                                            <div class="bar bar-1"></div>
+                                            <div class="bar bar-2"></div>
+                                            <div class="bar bar-3"></div>
+                                        </div>
+                                        <span class="ticket-serial">#RSV-****-****-****</span>
+                                    </div>
+                                    <div class="ticket-qr-placeholder">
+                                        <!-- Mini stylised QR code grid via pure css -->
+                                        <div class="qr-dots-grid"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- CP. CHANGE PASSWORD VIEW                  -->
+            <!-- ========================================== -->
+            <div id="changePasswordView" class="view-section hidden">
+                <div class="back-nav stagger-item">
+                    <a href="#" id="backToProfileFromCP"><span class="arrow">←</span> Cambiar Contraseña</a>
+                </div>
+                <form id="changePasswordForm" class="auth-form">
+                    <div class="input-group stagger-item">
+                        <label for="cpCurrent">Contraseña Actual</label>
+                        <input type="password" id="cpCurrent" placeholder="Ingresa tu contraseña actual" required autocomplete="current-password">
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="cpNew">Nueva Contraseña</label>
+                        <input type="password" id="cpNew" placeholder="Mínimo 8 caracteres, 1 mayúscula, 1 número" required autocomplete="new-password">
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="cpConfirm">Confirmar Nueva Contraseña</label>
+                        <input type="password" id="cpConfirm" placeholder="Repite la nueva contraseña" required autocomplete="new-password">
+                    </div>
+
+                    <div class="validation-info-box stagger-item">
+                        <h4>Requisitos de la nueva contraseña:</h4>
+                        <ul>
+                            <li id="cpValLength">
+                                <span class="check-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="check-svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                </span>
+                                Mínimo 8 caracteres
+                            </li>
+                            <li id="cpValUpper">
+                                <span class="check-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="check-svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                </span>
+                                Al menos una letra mayúscula
+                            </li>
+                            <li id="cpValLower">
+                                <span class="check-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="check-svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                </span>
+                                Al menos una letra minúscula
+                            </li>
+                            <li id="cpValNumber">
+                                <span class="check-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="check-svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                </span>
+                                Al menos un número
+                            </li>
+                            <li id="cpValMatch">
+                                <span class="check-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="check-svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                </span>
+                                Las contraseñas coinciden
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="form-actions-row stagger-item">
+                        <button type="button" class="btn-outline" id="cancelCPBtn">Cancelar</button>
+                        <button type="submit" class="btn-primary" id="saveCPBtn">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 4. EDIT PROFILE VIEW                       -->
+            <!-- ========================================== -->
+            <div id="editProfileView" class="view-section hidden">
+                <div class="back-nav stagger-item">
+                    <a href="#" id="backToProfile"><span class="arrow">←</span> Editar Información Personal</a>
+                </div>
+                <form id="editProfileForm" class="auth-form">
+                    <div class="input-group stagger-item">
+                        <label for="editName">Nombre</label>
+                        <input type="text" id="editName" placeholder="Juan Pérez" required autocomplete="name">
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="editEmail">Correo Electrónico</label>
+                        <input type="email" id="editEmail" placeholder="juan.perez@ejemplo.com" required autocomplete="email">
+                        <p class="input-help">ⓘ El correo electrónico es tu identificador único en el sistema</p>
+                    </div>
+
+                    <div class="validation-info-box stagger-item">
+                        <h4>Criterios de validación:</h4>
+                        <ul>
+                            <li id="valName">
+                                <span class="check-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="check-svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                </span> 
+                                Nombre: Mínimo 2 caracteres, máximo 100
+                            </li>
+                            <li id="valEmail">
+                                <span class="check-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="check-svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                                    </svg>
+                                </span> 
+                                Correo: Formato válido (debe contener @)
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="form-actions-row stagger-item">
+                        <button type="button" class="btn-outline" id="cancelEditBtn">Cancelar</button>
+                        <button type="submit" class="btn-primary" id="saveProfileBtn">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 5. PROFILE SUCCESS VIEW                    -->
+            <!-- ========================================== -->
+            <div id="profileSuccessView" class="view-section hidden">
+                <div class="success-icon-container">
+                    <div class="success-icon-large">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor" class="success-svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                        </svg>
+                    </div>
+                </div>
+                <h2 class="success-title">¡Información actualizada correctamente!</h2>
+                <p class="success-subtitle">Tus cambios han sido guardados</p>
+
+                <div class="success-details-box">
+                    <div class="success-detail-row">
+                        <span class="success-label">Nuevo nombre</span>
+                        <span class="success-value" id="successNewName">Juan Pérez Actualizado</span>
+                    </div>
+                    <div class="success-detail-row">
+                        <span class="success-label">Nuevo correo</span>
+                        <span class="success-value" id="successNewEmail">juan.perez@actualizado.com</span>
+                    </div>
+                    <div class="success-detail-row">
+                        <span class="success-label">Fecha de actualización</span>
+                        <span class="success-value" id="successUpdateTime">24 May 2024, 14:30</span>
+                    </div>
+                </div>
+
+                <button type="button" class="btn-primary" id="backToProfileFromSuccessBtn">Volver a Mi Perfil</button>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- 6. PROFILE CONFLICT VIEW (EMAIL DUPLICADO) -->
+            <!-- ========================================== -->
+            <div id="profileConflictView" class="view-section hidden">
+                <div class="conflict-header-outer">
+                    <h2>Detalles de Acceso</h2>
+                    <p class="view-desc">Actualiza la información de ingreso para este usuario.</p>
+                </div>
+                
+                <div class="conflict-content">
+                    <div class="warning-alert-box">
+                        <div class="alert-icon-circle">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="alert-svg">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+                            </svg>
+                        </div>
+                        <div class="alert-text-wrapper">
+                            <h4 class="alert-title">Este correo electrónico ya está registrado en el sistema</h4>
+                            <p class="alert-desc">Por favor, ingresa un correo diferente</p>
+                        </div>
+                    </div>
+
+                    <div class="input-group disabled-group">
+                        <label for="conflictName">Nombre del Usuario</label>
+                        <input type="text" id="conflictName" value="Carlos Mendoza" disabled>
+                    </div>
+
+                    <div class="input-group error-group">
+                        <label for="conflictEmail">Correo Electrónico</label>
+                        <div class="input-error-wrapper">
+                            <input type="email" id="conflictEmail" value="carlos.mendoza@empresa.com" class="input-invalid" disabled>
+                            <span class="input-error-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="error-svg">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                                </svg>
+                            </span>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-primary btn-icon" id="btnTryAgainConflict">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="btn-icon-svg">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+                        </svg>
+                        Intentar de Nuevo
+                    </button>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- EG. EVENTS GRID VIEW                       -->
+            <!-- ========================================== -->
+            <div id="eventsGridView" class="view-section hidden">
+                <div class="events-header-row stagger-item">
+                    <div>
+                        <h2>Eventos Disponibles</h2>
+                        <p class="view-desc" style="margin-bottom: 0;">Explora y reserva entradas para los mejores eventos y servicios exclusivos.</p>
+                    </div>
+                    <button type="button" class="btn-primary" id="adminCreateEventBtn" style="display: none;">+ Crear Evento</button>
+                </div>
+
+                <!-- Filter bar -->
+                <div class="filter-bar stagger-item">
+                    <div class="search-input-wrapper">
+                        <input type="text" id="eventSearchInput" class="filter-input" placeholder="Buscar por nombre...">
+                        <span class="search-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 18px; height: 18px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <select id="eventModalityFilter" class="filter-select">
+                        <option value="">Todas las modalidades</option>
+                        <option value="presencial">Presencial</option>
+                        <option value="virtual">Virtual</option>
+                        <option value="hibrido">Híbrido</option>
+                    </select>
+                    <select id="eventTypeFilter" class="filter-select">
+                        <option value="">Todos los tipos</option>
+                        <option value="event">Evento</option>
+                        <option value="service">Servicio</option>
+                    </select>
+                </div>
+
+                <!-- Events Container / Grid -->
+                <div id="eventsGridContainer" class="events-grid">
+                    <!-- Event cards will be dynamically populated -->
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- EG. MY EVENTS VIEW                         -->
+            <!-- ========================================== -->
+            <div id="myEventsView" class="view-section hidden">
+                <div class="events-header-row stagger-item">
+                    <div>
+                        <h2>Mis Eventos</h2>
+                        <p class="view-desc" style="margin-bottom: 0;">Administra y monitorea tus eventos y servicios creados.</p>
+                    </div>
+                    <button type="button" class="btn-primary" id="myEventsCreateBtn" style="display: inline-flex;">+ Crear Evento</button>
+                </div>
+
+                <!-- Filter bar for My Events -->
+                <div class="filter-bar stagger-item">
+                    <div class="search-input-wrapper">
+                        <input type="text" id="myEventSearchInput" class="filter-input" placeholder="Buscar en mis eventos...">
+                        <span class="search-icon">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 18px; height: 18px;">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                            </svg>
+                        </span>
+                    </div>
+                    <select id="myEventModalityFilter" class="filter-select">
+                        <option value="">Todas las modalidades</option>
+                        <option value="presencial">Presencial</option>
+                        <option value="virtual">Virtual</option>
+                        <option value="hibrido">Híbrido</option>
+                    </select>
+                    <select id="myEventTypeFilter" class="filter-select">
+                        <option value="">Todos los tipos</option>
+                        <option value="event">Evento</option>
+                        <option value="service">Servicio</option>
+                    </select>
+                </div>
+
+                <!-- My Events Container / Grid -->
+                <div id="myEventsGridContainer" class="events-grid">
+                    <!-- Creator's events cards will be dynamically populated -->
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- EF. ADMIN EVENT FORM VIEW                  -->
+            <!-- ========================================== -->
+            <div id="adminEventFormView" class="view-section hidden">
+                <div class="back-nav stagger-item" style="margin-bottom: 1.5rem;">
+                    <a href="#" id="backToEventsFromForm" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-main); text-decoration: none; font-size: 1rem; font-weight: 600;"><span class="arrow" style="font-size: 1.25rem;">←</span> <span id="eventFormTitle">Crear Nuevo Evento</span></a>
+                </div>
+                <p class="view-desc stagger-item" id="eventFormDesc">Completa la información técnica del evento o servicio a registrar en la plataforma.</p>
+                
+                <form id="eventForm" class="auth-form">
+                    <input type="hidden" id="eventFormId">
+                    <div class="input-group stagger-item">
+                        <label for="eventFormName">Nombre del Evento / Servicio</label>
+                        <input type="text" id="eventFormName" placeholder="Ej. Concierto de Jazz Premium" required>
+                        <span class="error-msg" id="errFormName" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="eventFormDescription">Descripción</label>
+                        <input type="text" id="eventFormDescription" placeholder="Ej. Una velada exclusiva con los mejores expositores..." required>
+                        <span class="error-msg" id="errFormDescription" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                    </div>
+                    <div class="stagger-item form-grid-row-2col">
+                        <div class="input-group">
+                            <label for="eventFormCategory">Categoría</label>
+                            <select id="eventFormCategory">
+                                <option value="">Sin categoría</option>
+                                <option value="musica">Música y Conciertos</option>
+                                <option value="tecnologia">Tecnología e Innovación</option>
+                                <option value="negocios">Negocios y Emprendimiento</option>
+                                <option value="educacion">Educación y Talleres</option>
+                                <option value="arte">Arte y Cultura</option>
+                                <option value="deporte">Deporte y Bienestar</option>
+                                <option value="gastronomia">Gastronomía</option>
+                                <option value="social">Encuentros Sociales</option>
+                                <option value="otro">Otro</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="eventFormType">Tipo</label>
+                            <select id="eventFormType" required>
+                                <option value="event">Evento</option>
+                                <option value="service">Servicio</option>
+                            </select>
+                            <span class="error-msg" id="errFormType" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                        </div>
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="eventFormModality">Modalidad</label>
+                        <select id="eventFormModality" required>
+                            <option value="presencial">Presencial</option>
+                            <option value="virtual">Virtual</option>
+                            <option value="hibrido">Híbrido</option>
+                        </select>
+                        <span class="error-msg" id="errFormModality" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                    </div>
+                    <div class="input-group stagger-item">
+                        <label for="eventFormLocation">Ubicación / Enlace de acceso</label>
+                        <input type="text" id="eventFormLocation" placeholder="Ej. Auditorio Central o Enlace de Zoom" required>
+                        <span class="error-msg" id="errFormLocation" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                    </div>
+                    <div class="stagger-item">
+                        <div class="input-group">
+                            <label for="eventFormPrice">Precio (Opcional, en COP)</label>
+                            <input type="number" id="eventFormPrice" placeholder="Ej. 25.00" min="0" step="0.01">
+                            <span class="error-msg" id="errFormPrice" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                        </div>
+                    </div>
+                    <div class="stagger-item event-banner-section">
+                        <label class="section-label" style="font-size: 0.875rem; font-weight: 600; color: var(--text-main); letter-spacing: 0.2px; margin-bottom: 0.5rem; display: block;">Banner del Evento <span class="required-badge" style="color: var(--primary); font-size: 0.875rem; font-weight: 600; margin-left: 0.25rem;">* Obligatorio</span></label>
+                        
+                        <div class="banner-upload-container" id="bannerUploadContainer">
+                            <!-- URL Input Group -->
+                            <div class="banner-url-group">
+                                <label for="eventFormBanner" style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.25rem; display: block;">URL de Imagen Externa</label>
+                                <input type="url" id="eventFormBanner" placeholder="https://ejemplo.com/imagen.jpg">
+                            </div>
+
+                            <!-- Drag & Drop Zone -->
+                            <div class="banner-drag-zone" id="bannerDragZone">
+                                <input type="file" id="eventFormBannerFile" accept=".jpg,.jpeg,.png,.webp" style="display: none;">
+                                <div class="drag-zone-content" id="dragZoneContent">
+                                    <svg class="drag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 40px; height: 40px; margin-bottom: 0.5rem; display: block;">
+                                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                        <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                        <polyline points="21 15 16 10 5 21"></polyline>
+                                    </svg>
+                                    <p class="drag-text">Arrastra una imagen aquí o <span style="color: var(--primary); text-decoration: underline;">selecciona un archivo</span></p>
+                                    <p class="drag-subtext">JPG, PNG, WEBP (Max 5MB) | Recomendado: 1920x1080</p>
+                                </div>
+                            </div>
+                            
+                            <!-- Preview Container -->
+                            <div class="banner-preview-wrapper hidden" id="bannerPreviewWrapper">
+                                <img src="" alt="Vista previa del banner" class="banner-preview-img" id="bannerPreviewImg">
+                                <div class="preview-actions">
+                                    <button type="button" class="btn-preview-action btn-change" id="btnChangeBanner">Cambiar imagen</button>
+                                    <button type="button" class="btn-preview-action btn-delete" id="btnDeleteBanner">Eliminar imagen</button>
+                                </div>
+                                <div class="preview-glow"></div>
+                            </div>
+                        </div>
+                        <span class="error-msg" id="errFormBanner" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.5rem; display: none;"></span>
+                    </div>
+                    <div class="stagger-item form-grid-row-2col">
+                        <div class="input-group">
+                            <label for="eventFormStart">Fecha y hora de inicio</label>
+                            <input type="datetime-local" id="eventFormStart" required>
+                            <span class="error-msg" id="errFormStart" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                        </div>
+                        <div class="input-group">
+                            <label for="eventFormEnd">Fecha y hora de cierre</label>
+                            <input type="datetime-local" id="eventFormEnd" required>
+                            <span class="error-msg" id="errFormEnd" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                        </div>
+                    </div>
+                    <div class="stagger-item form-grid-row-2col">
+                        <div class="input-group">
+                            <label for="eventFormCapacity">Cupo Total (Capacidad)</label>
+                            <input type="number" id="eventFormCapacity" min="1" placeholder="Ej. 100" required>
+                            <span class="error-msg" id="errFormCapacity" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                        </div>
+                        <div class="input-group" id="eventFormStatusGroup" style="display: none;">
+                            <label for="eventFormStatus">Estado</label>
+                            <select id="eventFormStatus">
+                                <option value="activo">Activo</option>
+                                <option value="cancelado">Cancelado</option>
+                                <option value="finalizado">Finalizado</option>
+                            </select>
+                            <span class="error-msg" id="errFormStatus" style="color: var(--danger); font-size: 0.75rem; margin-top: 0.25rem; display: none;"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-actions-row stagger-item" style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; margin-top: 1.5rem;">
+                        <button type="button" class="btn-outline" id="cancelEventFormBtn">Cancelar</button>
+                        <button type="submit" class="btn-primary" id="saveEventFormBtn">Publicar Evento</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- ED. EVENT ADMIN DASHBOARD VIEW            -->
+            <!-- ========================================== -->
+            <div id="eventAdminDashboardView" class="view-section hidden">
+                <div class="back-nav stagger-item" style="margin-bottom: 1.5rem;">
+                    <a href="#" id="backToEventsFromDashboard" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-main); text-decoration: none; font-size: 1rem; font-weight: 600;"><span class="arrow" style="font-size: 1.25rem;">←</span> <span id="eventDashboardTitle">Panel de Administración</span></a>
+                </div>
+                <div class="dashboard-header-text stagger-item" style="margin-bottom: 2rem;">
+                    <h2 id="dashboardEventName">Cargando Evento...</h2>
+                    <p class="view-desc" id="dashboardEventDate" style="margin-bottom: 0.5rem;">Fecha y hora del evento</p>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <span id="dashboardEventStatus" class="event-status-badge">Estado</span>
+                        <span id="dashboardEventLocation" style="font-size: 0.85rem; color: var(--text-muted);">Ubicación</span>
+                    </div>
+                </div>
+
+                <!-- 8 Stats Grid -->
+                <div class="stagger-item" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem;">
+                    <!-- Stat 1 -->
+                    <div class="checkout-card" style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center; min-height: 110px;">
+                        <span class="detail-label" style="font-size: 0.7rem; letter-spacing: 0.08em;">CAPACIDAD TOTAL</span>
+                        <span class="detail-value" id="statTotalCapacity" style="font-size: 1.75rem; font-weight: 800;">-</span>
+                    </div>
+                    <!-- Stat 2 -->
+                    <div class="checkout-card" style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center; min-height: 110px;">
+                        <span class="detail-label" style="font-size: 0.7rem; letter-spacing: 0.08em; color: var(--success);">CUPOS DISPONIBLES</span>
+                        <span class="detail-value" id="statAvailableCapacity" style="font-size: 1.75rem; font-weight: 800; color: var(--success);">-</span>
+                    </div>
+                    <!-- Stat 3 -->
+                    <div class="checkout-card" style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center; min-height: 110px;">
+                        <span class="detail-label" style="font-size: 0.7rem; letter-spacing: 0.08em; color: var(--primary);">ENTRADAS VENDIDAS</span>
+                        <span class="detail-value" id="statTicketsSold" style="font-size: 1.75rem; font-weight: 800; color: var(--primary);">-</span>
+                    </div>
+                    <!-- Stat 4 -->
+                    <div class="checkout-card" style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center; min-height: 110px;">
+                        <span class="detail-label" style="font-size: 0.7rem; letter-spacing: 0.08em;">OCUPACIÓN</span>
+                        <span class="detail-value" id="statOccupancyPercentage" style="font-size: 1.75rem; font-weight: 800;">-%</span>
+                    </div>
+                    <!-- Stat 5 -->
+                    <div class="checkout-card" style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center; min-height: 110px;">
+                        <span class="detail-label" style="font-size: 0.7rem; letter-spacing: 0.08em; color: var(--warning);">RESERVAS PENDIENTES</span>
+                        <span class="detail-value" id="statPendingReservations" style="font-size: 1.75rem; font-weight: 800; color: var(--warning);">-</span>
+                    </div>
+                    <!-- Stat 6 -->
+                    <div class="checkout-card" style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center; min-height: 110px;">
+                        <span class="detail-label" style="font-size: 0.7rem; letter-spacing: 0.08em; color: var(--success);">RESERVAS CONFIRMADAS</span>
+                        <span class="detail-value" id="statConfirmedReservations" style="font-size: 1.75rem; font-weight: 800; color: var(--success);">-</span>
+                    </div>
+                    <!-- Stat 7 -->
+                    <div class="checkout-card" style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center; min-height: 110px;">
+                        <span class="detail-label" style="font-size: 0.7rem; letter-spacing: 0.08em; color: var(--primary);">INGRESOS GENERADOS</span>
+                        <span class="detail-value" id="statRevenue" style="font-size: 1.75rem; font-weight: 800; color: var(--primary);">$0 COP</span>
+                    </div>
+                    <!-- Stat 8 -->
+                    <div class="checkout-card" style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center; min-height: 110px;">
+                        <span class="detail-label" style="font-size: 0.7rem; letter-spacing: 0.08em;">TICKETS VALIDADOS</span>
+                        <span class="detail-value" id="statValidationsCount" style="font-size: 1.75rem; font-weight: 800;">-</span>
+                    </div>
+                </div>
+
+                <div class="stagger-item admin-dashboard-grid">
+                    <!-- Left Column: Buyers list -->
+                    <div class="checkout-card" style="background: rgba(255,255,255,0.02); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+                            <h3 style="font-size: 1.10rem; font-weight: 700; margin: 0;">Lista de Compradores</h3>
+                            <!-- Search & Filters -->
+                            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                                <input type="text" id="buyerSearchInput" placeholder="Buscar comprador/ticket..." style="height: 38px; padding: 0 0.75rem; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-size: 16px; width: 180px;">
+                                <!-- Custom Premium Select Wrapper -->
+                                <div class="premium-select-container" id="buyerStatusCustomSelect">
+                                    <div class="premium-select-trigger" tabindex="0">
+                                        <span class="premium-select-value">Todos</span>
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="premium-select-arrow"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                                    </div>
+                                    <div class="premium-select-dropdown">
+                                        <div class="premium-select-option selected" data-value="">Todos</div>
+                                        <div class="premium-select-option" data-value="active">Activo</div>
+                                        <div class="premium-select-option" data-value="used">Usado</div>
+                                        <div class="premium-select-option" data-value="cancelled">Cancelado</div>
+                                    </div>
+                                </div>
+                                <!-- Hidden Native Select for App.js Compatibility -->
+                                <select id="buyerStatusFilter" style="display: none;">
+                                    <option value="">Todos</option>
+                                    <option value="active">Activo</option>
+                                    <option value="used">Usado</option>
+                                    <option value="cancelled">Cancelado</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Responsive table container -->
+                        <div style="overflow-x: auto;">
+                            <table class="buyer-table" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                                <thead>
+                                    <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-light);">
+                                        <th style="padding: 0.75rem 0.5rem; font-weight: 600;">Nombre</th>
+                                        <th style="padding: 0.75rem 0.5rem; font-weight: 600;">Correo</th>
+                                        <th style="padding: 0.75rem 0.5rem; font-weight: 600; text-align: center;">Cant.</th>
+                                        <th style="padding: 0.75rem 0.5rem; font-weight: 600; text-align: center;">Ticket</th>
+                                        <th style="padding: 0.75rem 0.5rem; font-weight: 600; text-align: center;">Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="buyerTableBody">
+                                    <!-- Dynamic rows populated via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination controls -->
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 0.75rem; font-size: 0.8rem; color: var(--text-muted);">
+                            <span id="buyerTablePaginationInfo">Mostrando 0 de 0 compradores</span>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button type="button" class="btn-outline" id="buyerPrevPageBtn" style="padding: 0.25rem 0.6rem; font-size: 0.8rem; border-radius: 6px;" disabled>Anterior</button>
+                                <button type="button" class="btn-outline" id="buyerNextPageBtn" style="padding: 0.25rem 0.6rem; font-size: 0.8rem; border-radius: 6px;" disabled>Siguiente</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- CO. CHECKOUT VIEW                          -->
+            <!-- ========================================== -->
+            <div id="checkoutView" class="view-section hidden">
+                <div class="back-nav stagger-item" style="margin-bottom: 2rem;">
+                    <a href="#" id="backToEventsFromCheckout" class="back-link-premium">
+                        <span class="arrow-icon">←</span>
+                        <span class="back-text">Volver a los Eventos</span>
+                    </a>
+                </div>
+
+                <!-- 2. PASOS DE RESERVA (STEPPER) -->
+                <div class="checkout-stepper stagger-item">
+                    <div class="step completed">
+                        <div class="step-circle">
+                            <span class="step-check">✓</span>
+                        </div>
+                        <div class="step-label">Evento</div>
+                    </div>
+                    <div class="step-line active"></div>
+                    <div class="step completed">
+                        <div class="step-circle">
+                            <span class="step-check">✓</span>
+                        </div>
+                        <div class="step-label">Datos</div>
+                    </div>
+                    <div class="step-line active-glow"></div>
+                    <div class="step active">
+                        <div class="step-circle active-circle">
+                            <span class="step-number">3</span>
+                        </div>
+                        <div class="step-label active-label">Pago</div>
+                    </div>
+                    <div class="step-line"></div>
+                    <div class="step">
+                        <div class="step-circle">
+                            <span class="step-number">4</span>
+                        </div>
+                        <div class="step-label">Ticket</div>
+                    </div>
+                </div>
+
+                <!-- View title/desc -->
+                <div class="checkout-title-container stagger-item">
+                    <h2 class="view-title-checkout">Confirmación de Reserva</h2>
+                    <p class="view-desc-checkout">Completa tu reserva y realiza el pago simulado seguro para generar tu ticket digital.</p>
+                </div>
+                
+                <div class="checkout-grid-premium">
+                    
+                    <!-- Left Column: Event Card, Ticket Qty & Summary -->
+                    <div class="checkout-left-column stagger-item">
+                        
+                        <!-- 3. PANEL IZQUIERDO — EVENTO -->
+                        <div class="checkout-premium-card event-panel-card">
+                            <div class="checkout-event-banner-container">
+                                <img id="checkoutEventImage" loading="lazy" decoding="async" class="checkout-event-img" src="https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&q=80&w=1000" alt="Banner del evento">
+                                <div class="checkout-event-img-overlay"></div>
+                                <span class="checkout-event-badge">EVENTO</span>
+                            </div>
+                            <div class="checkout-event-details-content">
+                                <h3 id="checkoutEventName" class="checkout-event-name">Nombre del Evento</h3>
+                                
+                                <div class="checkout-event-meta-item">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="meta-icon" style="width: 20px; height: 20px; color: #7c3aed; flex-shrink: 0; margin-right: 0.25rem;">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                                    </svg>
+                                    <span id="checkoutEventDetails" class="meta-text">Detalles de fecha y ubicación</span>
+                                </div>
+
+                                <div class="checkout-available-seats-container">
+                                    <span class="seats-label">Disponibilidad en tiempo real:</span>
+                                    <span id="checkoutAvailableSeats" class="seats-pill">0 disponibles</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. PANEL CANTIDAD DE ENTRADAS -->
+                        <div class="checkout-premium-card qty-panel-card">
+                            <div class="qty-header">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="qty-header-icon" style="width: 20px; height: 20px; color: #06b6d4; margin-right: 0.25rem;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-3-12v.75m0 3v.75m0 3v.75m0 3V18m-3-12v.75m0 3v.75m0 3v.75m0 3V18m-3-12v.75m0 3v.75m0 3v.75m0 3V18" />
+                                </svg>
+                                <label class="qty-label-title">CANTIDAD DE ENTRADAS</label>
+                            </div>
+                            
+                            <div class="checkout-qty-selector">
+                                <button type="button" class="btn-qty-premium" id="btnDecQty" aria-label="Disminuir cantidad">
+                                    <span class="qty-btn-icon">−</span>
+                                </button>
+                                <div class="qty-value-container">
+                                    <span id="checkoutQuantity" class="checkout-qty-value-premium">1</span>
+                                    <span class="qty-value-sub">Entrada(s)</span>
+                                </div>
+                                <button type="button" class="btn-qty-premium" id="btnIncQty" aria-label="Aumentar cantidad">
+                                    <span class="qty-btn-icon">+</span>
+                                </button>
+                            </div>
+                            
+                            <div class="qty-limit-notice">
+                                <span>* Sujeto a la capacidad máxima permitida por el organizador del evento.</span>
+                            </div>
+                        </div>
+
+                        <!-- 5. RESUMEN DE RESERVA -->
+                        <div class="checkout-premium-card summary-panel-card">
+                            <h4 class="summary-title">Resumen de tu Compra</h4>
+                            
+                            <div class="summary-details-rows">
+                                <div class="summary-row">
+                                    <span class="summary-row-label">
+                                        <span class="summary-dot"></span> Precio por entrada:
+                                    </span>
+                                    <span id="checkoutTicketPrice" class="summary-row-value">$0 COP</span>
+                                </div>
+                                
+                                <div class="summary-row">
+                                    <span class="summary-row-label">
+                                        <span class="summary-dot"></span> Subtotal:
+                                    </span>
+                                    <span id="checkoutSubtotal" class="summary-row-value">$0 COP</span>
+                                </div>
+
+                                <div class="summary-divider"></div>
+
+                                <div class="summary-row total-row">
+                                    <span class="summary-row-label total-label">Total a pagar:</span>
+                                    <span id="checkoutTotalVal" class="summary-row-value total-value">$0 COP</span>
+                                </div>
+                                
+                                <!-- Hidden legacy element for script backward-compatibility -->
+                                <span id="checkoutTotalText" style="display: none;">1 Entrada(s)</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Right Column: Simulated Payment Form & Interactive Card -->
+                    <div class="checkout-right-column stagger-item">
+                        
+                        <!-- 6. PANEL DERECHO — PAGO -->
+                        <div class="checkout-premium-card payment-panel-card">
+                            
+                            <!-- Checkout Processing Overlay -->
+                            <div class="checkout-loading-overlay-premium" id="checkoutLoadingOverlay">
+                                <div class="checkout-loader-spinner-container-premium">
+                                    <div class="checkout-loader-spinner-premium"></div>
+                                    <div class="checkout-loader-icon-premium">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="lock-icon" style="width: 28px; height: 28px; color: var(--primary);">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                        </svg>
+                                    </div>
+                                </div>
+                                <div class="checkout-loading-steps-premium">
+                                    <div class="checkout-step-item-premium" id="payStep1">
+                                        <span class="checkout-step-dot-premium"></span>
+                                        <span class="step-text">Creando reserva oficial...</span>
+                                    </div>
+                                    <div class="checkout-step-item-premium" id="payStep2">
+                                        <span class="checkout-step-dot-premium"></span>
+                                        <span class="step-text">Verificando pasarela de pago...</span>
+                                    </div>
+                                    <div class="checkout-step-item-premium" id="payStep3">
+                                        <span class="checkout-step-dot-premium"></span>
+                                        <span class="step-text">Procesando pago seguro...</span>
+                                    </div>
+                                    <div class="checkout-step-item-premium" id="payStep4">
+                                        <span class="checkout-step-dot-premium"></span>
+                                        <span class="step-text">Generando ticket digital VIP...</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="payment-card-header">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="shield-icon" style="width: 22px; height: 22px; color: #a78bfa; margin-right: 0.25rem;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+                                </svg>
+                                <h3 id="checkoutPaymentTitle" class="payment-title">Pago Simulado Seguro</h3>
+                            </div>
+                            
+                            <!-- Interactive Credit Card Widget (PRO EXTREME REDESIGN) -->
+                            <div class="payment-card-container payment-card-container-premium">
+                                <div class="payment-card-inner-premium" id="interactiveCard">
+                                    <!-- Front Face -->
+                                    <div class="credit-card-face-premium credit-card-front-premium">
+                                        <div class="card-gloss-premium"></div>
+                                        <div class="card-mesh-bg"></div>
+                                        <div class="card-header-row-premium">
+                                            <div class="card-chip-premium">
+                                                <div class="chip-line"></div>
+                                                <div class="chip-line"></div>
+                                                <div class="chip-line"></div>
+                                            </div>
+                                            <span class="card-brand-logo-premium">Reservent <span class="gold-accent" style="color: #fbbf24; font-weight: 900;">VIP</span></span>
+                                        </div>
+                                        <div class="card-number-display-premium" id="cardDisplayNumber">•••• •••• •••• ••••</div>
+                                        <div class="card-bottom-row-premium">
+                                            <div class="card-holder-group">
+                                                <div class="card-label-small-premium">Titular</div>
+                                                <div class="card-holder-display-premium" id="cardDisplayHolder">JUAN PEREZ</div>
+                                            </div>
+                                            <div class="card-expiry-group">
+                                                <div class="card-label-small-premium">Vence</div>
+                                                <div class="card-expiry-display-premium" id="cardDisplayExpiry">MM/AA</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <!-- Back Face -->
+                                    <div class="credit-card-face-premium credit-card-back-premium">
+                                        <div class="card-magnetic-stripe-premium"></div>
+                                        <div class="card-label-small-premium" style="margin: 0.5rem 1.5rem 0.25rem 1.5rem; text-align: right;">Firma Autorizada</div>
+                                        <div class="card-signature-area-premium">
+                                            <div class="signature-stripes"></div>
+                                            <span class="card-cvv-display-premium" id="cardDisplayCvv">•••</span>
+                                        </div>
+                                        <div class="card-back-info-premium">
+                                            Esta tarjeta es una simulación exclusiva de pago seguro de Reservent. Reservas válidas únicamente para eventos registrados en la plataforma.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 7. FORMULARIO CON INPUTS GLASS -->
+                            <form id="paymentForm" class="auth-form-premium">
+                                
+                                <div class="input-group-premium" id="holderNameGroup">
+                                    <label for="paymentHolderName" id="paymentHolderLabel" class="input-label-premium">Nombre del Titular</label>
+                                    <div class="input-wrapper-premium">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="input-icon-premium">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                                        </svg>
+                                        <input type="text" id="paymentHolderName" class="form-input-premium" placeholder="Juan Pérez" required autocomplete="cc-name">
+                                    </div>
+                                </div>
+
+                                <div class="input-group-premium" id="cardNumberGroup">
+                                    <label for="paymentCardNumber" class="input-label-premium">Número de Tarjeta (16 dígitos)</label>
+                                    <div class="input-wrapper-premium">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="input-icon-premium">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />
+                                        </svg>
+                                        <input type="text" id="paymentCardNumber" class="form-input-premium" placeholder="4111 2222 3333 4444" maxlength="19" inputmode="numeric" pattern="[0-9 ]*" required autocomplete="cc-number">
+                                    </div>
+                                    <p class="input-help-premium">ⓘ Simulación: use cualquier tarjeta de 16 dígitos</p>
+                                </div>
+
+                                <div class="form-grid-row-2col-premium" id="cardExpiryCvvGroup">
+                                    
+                                    <div class="input-group-premium">
+                                        <label for="paymentExpiry" class="input-label-premium">Vencimiento</label>
+                                        <div class="input-wrapper-premium">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="input-icon-premium">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5" />
+                                            </svg>
+                                            <input type="text" id="paymentExpiry" class="form-input-premium" placeholder="MM/AA" maxlength="5" inputmode="numeric" required autocomplete="cc-exp">
+                                        </div>
+                                    </div>
+
+                                    <div class="input-group-premium">
+                                        <label for="paymentCvv" class="input-label-premium">CVV</label>
+                                        <div class="input-wrapper-premium">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="input-icon-premium">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
+                                            </svg>
+                                            <input type="password" id="paymentCvv" class="form-input-premium" placeholder="•••" maxlength="3" inputmode="numeric" pattern="[0-9]*" required autocomplete="cc-csc">
+                                        </div>
+                                    </div>
+
+                                </div>
+                                
+                                <!-- 8. BOTÓN PRINCIPAL GLOW -->
+                                <button type="submit" class="btn-primary-premium" id="paymentSubmitBtn">Procesar Pago Simulado</button>
+
+                            </form>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- MT. MY TICKETS VIEW                        -->
+            <!-- ========================================== -->
+            <div id="myTicketsView" class="view-section hidden">
+                <h2 class="stagger-item">Mis Entradas Digitales</h2>
+                <p class="view-desc stagger-item">Visualiza tus reservas activas e historial de accesos VIP.</p>
+                
+                <!-- Advanced Filters Section for My Tickets -->
+                <div class="tickets-filter-container stagger-item">
+                    <div class="tickets-search-row">
+                        <div class="search-input-wrapper">
+                            <input type="text" id="ticketSearchInput" class="filter-input" placeholder="Buscar ticket por nombre del evento...">
+                            <span class="search-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 18px; height: 18px;">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                                </svg>
+                            </span>
+                        </div>
+                        
+                        <div class="dropdowns-row">
+                            <select id="ticketDateFilter" class="filter-select">
+                                <option value="">📅 Cualquier fecha</option>
+                                <option value="30days">Últimos 30 días</option>
+                                <option value="3months">Últimos 3 meses</option>
+                                <option value="6months">Últimos 6 meses</option>
+                                <option value="this-year">Este año</option>
+                            </select>
+                            
+                            <select id="ticketOrderFilter" class="filter-select">
+                                <option value="recent">↕️ Más recientes</option>
+                                <option value="oldest">↕️ Más antiguos</option>
+                                <option value="upcoming-first">↕️ Próximos primero</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="tickets-filter-pills">
+                        <button type="button" class="filter-pill active" data-filter="upcoming">🎟️ Próximos</button>
+                        <button type="button" class="filter-pill" data-filter="available">✅ Disponibles</button>
+                        <button type="button" class="filter-pill" data-filter="finished">✔️ Finalizados</button>
+                        <button type="button" class="filter-pill" data-filter="cancelled">❌ Cancelados</button>
+                        <button type="button" class="filter-pill" data-filter="history">📚 Historial</button>
+                    </div>
+                </div>
+                
+                <div id="myTicketsGrid" class="tickets-layout-grid">
+                    <!-- Dynamically rendered holographic tickets go here -->
+                </div>
+                <div id="noTicketsMessage" class="hidden stagger-item" style="text-align: center; padding: 4rem 2rem; color: var(--text-muted);">
+                    <p style="font-size: 1.1rem; margin-bottom: 1.5rem;">Aún no tienes entradas o servicios confirmados.</p>
+                    <button type="button" class="btn-primary" id="goToBuyBtn">Ver Eventos Disponibles</button>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- AV. ADMIN VALIDATOR VIEW                   -->
+            <!-- ========================================== -->
+            <div id="adminValidatorView" class="view-section hidden">
+                <h2 class="stagger-item">Consola de Validación de Accesos</h2>
+                <p class="view-desc stagger-item">Verifica la validez de los códigos seriales de tickets digitales Reservent en tiempo real.</p>
+                
+                <div class="validator-console-grid">
+                    <!-- Left: input validator form -->
+                    <div class="checkout-card validator-form-card stagger-item">
+                        <h3 class="validator-form-title">Ingresar Código Serial</h3>
+                        <form id="validatorForm" class="auth-form validator-form-el">
+                            <div class="input-group validator-input-group">
+                                <label for="validationSerialInput">Código del Ticket (Serial)</label>
+                                <div class="validator-input-wrapper">
+                                    <span class="validator-input-icon">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-3-12h.008v.008H13.5V6Zm0 6h.008v.008H13.5V12Zm0 6h.008v.008H13.5V18Zm-3-12h.008v.008H10.5V6Zm0 6h.008v.008H10.5V12Zm0 6h.008v.008H10.5V18Zm-3-12h.008v.008H7.5V6Zm0 6h.008v.008H7.5V12Zm0 6h.008v.008H7.5V18m-.75-12h13.5a2.25 2.25 0 0 1 2.25 2.25v7.5A2.25 2.25 0 0 1 20.25 18H6.75A2.25 2.25 0 0 1 4.5 15.75v-7.5A2.25 2.25 0 0 1 6.75 6Z" />
+                                        </svg>
+                                    </span>
+                                    <input type="text" id="validationSerialInput" placeholder="Ej: RSV-2026-XXXX-XXXX" required autocomplete="off">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary-premium validator-submit-btn" id="validateSerialBtn">
+                                <span class="btn-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+                                    </svg>
+                                </span>
+                                Validar y Registrar Acceso
+                            </button>
+                            
+                            <!-- Bottom alert box -->
+                            <div class="validator-alert-info">
+                                <span class="validator-alert-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.57-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
+                                    </svg>
+                                </span>
+                                <div class="validator-alert-text">
+                                    <strong>La validación es en tiempo real.</strong> Asegúrate de escanear el código correctamente.
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Right: live result widget -->
+                    <div id="validationResultCard" class="validator-result-widget">
+                        <!-- Dynamic states injected here by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loader Overlay -->
+            <div id="loaderOverlay" class="loader-overlay hidden">
+                <div class="spinner"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Premium, Modern & Responsive Footer -->
+    <footer class="reservent-footer">
+        <!-- Ambient decorative backgrounds (Glow lights) -->
+        <div class="footer-glow footer-glow-1"></div>
+        <div class="footer-glow footer-glow-2"></div>
+        
+        <div class="footer-container">
+            <div class="footer-grid">
+                
+                <!-- COLUMNA 1: BRANDING -->
+                <div class="footer-col branding-col">
+                    <span class="footer-brand">Reservent<span class="dot">.</span></span>
+                    <p class="branding-summary">Tickets digitales, reservas premium y acceso exclusivo a eventos inolvidables.</p>
+                    <p class="branding-detail">Conectamos personas con experiencias VIP, conciertos, festivales y eventos exclusivos mediante tecnología moderna y validación digital segura.</p>
+                    
+                    <!-- Social Icons -->
+                    <div class="social-icons">
+                        <!-- Instagram -->
+                        <a href="#" class="social-icon" aria-label="Instagram" onclick="return false;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                        </a>
+                        <!-- X (Twitter) -->
+                        <a href="#" class="social-icon" aria-label="X / Twitter" onclick="return false;">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                        </a>
+                        <!-- TikTok -->
+                        <a href="#" class="social-icon" aria-label="TikTok" onclick="return false;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path></svg>
+                        </a>
+                        <!-- YouTube -->
+                        <a href="#" class="social-icon" aria-label="YouTube" onclick="return false;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>
+                        </a>
+                        <!-- Facebook -->
+                        <a href="#" class="social-icon" aria-label="Facebook" onclick="return false;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- COLUMNA 2: CONTACTO -->
+                <div class="footer-col link-col contact-col">
+                    <h4 class="footer-col-title">Contacto</h4>
+                    <ul class="footer-links">
+                        <li class="footer-contact-item">
+                            <span class="link-icon-min">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="footer-icon-svg"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                            </span>
+                            <div class="contact-text-group">
+                                <span class="contact-text-label">Ubicación</span>
+                                <span class="contact-text-value">Bogotá, Colombia</span>
+                            </div>
+                        </li>
+                        <li class="footer-contact-item">
+                            <span class="link-icon-min">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="footer-icon-svg"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                            </span>
+                            <div class="contact-text-group">
+                                <span class="contact-text-label">Teléfono VIP</span>
+                                <span class="contact-text-value">+57 300 000 0000</span>
+                            </div>
+                        </li>
+                        <li class="footer-contact-item">
+                            <span class="link-icon-min">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="footer-icon-svg"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                            </span>
+                            <div class="contact-text-group">
+                                <span class="contact-text-label">Soporte Técnico</span>
+                                <a href="mailto:soporte@reservent.com" class="contact-text-link">soporte@reservent.com</a>
+                            </div>
+                        </li>
+                        <li class="footer-contact-item">
+                            <span class="link-icon-min">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="footer-icon-svg"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                            </span>
+                            <div class="contact-text-group">
+                                <span class="contact-text-label">Call Center VIP</span>
+                                <span class="contact-text-value">01 8000 VIP PASS</span>
+                            </div>
+                        </li>
+                        <li class="footer-contact-item">
+                            <span class="link-icon-min">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="footer-icon-svg"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                            </span>
+                            <div class="contact-text-group">
+                                <span class="contact-text-label">Horario de Atención</span>
+                                <span class="contact-text-value">Lun - Dom: 8AM - 10PM</span>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                
+                <!-- COLUMNA 3: CATEGORÍAS -->
+                <div class="footer-col link-col categories-col">
+                    <h4 class="footer-col-title">Categorías</h4>
+                    <ul class="footer-links">
+                        <li><a href="#" onclick="window.switchView('eventsGridView'); return false;" class="footer-link-item"><span class="link-glow-line"></span>Conciertos</a></li>
+                        <li><a href="#" onclick="window.switchView('eventsGridView'); return false;" class="footer-link-item"><span class="link-glow-line"></span>Festivales</a></li>
+                        <li><a href="#" onclick="window.switchView('eventsGridView'); return false;" class="footer-link-item"><span class="link-glow-line"></span>Deportes</a></li>
+                        <li><a href="#" onclick="window.switchView('eventsGridView'); return false;" class="footer-link-item"><span class="link-glow-line"></span>Teatro</a></li>
+                        <li><a href="#" onclick="window.switchView('eventsGridView'); return false;" class="footer-link-item"><span class="link-glow-line"></span>Experiencias VIP</a></li>
+                        <li><a href="#" onclick="window.switchView('eventsGridView'); return false;" class="footer-link-item"><span class="link-glow-line"></span>Eventos Corporativos</a></li>
+                    </ul>
+                </div>
+                
+                <!-- COLUMNA 5: LEGAL -->
+                <div class="footer-col link-col legal-col">
+                    <h4 class="footer-col-title">Legal</h4>
+                    <ul class="footer-links">
+                        <li><a href="#" class="footer-link-item" onclick="window.showLegalModal('terms'); return false;"><span class="link-glow-line"></span>Términos y condiciones</a></li>
+                        <li><a href="#" class="footer-link-item" onclick="window.showLegalModal('privacy'); return false;"><span class="link-glow-line"></span>Política de privacidad</a></li>
+                        <li><a href="#" class="footer-link-item" onclick="window.showLegalModal('refunds'); return false;"><span class="link-glow-line"></span>Política de reembolsos</a></li>
+                        <li><a href="#" class="footer-link-item" onclick="window.showLegalModal('data'); return false;"><span class="link-glow-line"></span>Protección de datos</a></li>
+                        <li><a href="#" class="footer-link-item" onclick="window.showLegalModal('qr'); return false;"><span class="link-glow-line"></span>Seguridad y validación QR</a></li>
+                    </ul>
+                </div>
+                
+            </div>
+            
+            <!-- Separator and Lower Copyright row -->
+            <div class="footer-divider"></div>
+            <div class="footer-bottom">
+                <p class="copyright-text">&copy; 2026 Reservent. Todos los derechos reservados. Diseñado con una experiencia premium y tecnología de validación holográfica segura.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Help Center Glassmorphic Modal -->
+    <!-- Global Overlay is now handled centrally -->
+    <!-- Floating Help Drawer -->
+    <div id="helpCenterModal" class="help-drawer hidden">
+        <div class="help-modal-header">
+            <h2>Soporte & Ayuda</h2>
+            <button type="button" class="btn-close-modal" id="btnCloseHelpCenter">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="icon-svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <div class="help-drawer-content">
+            
+            <div class="help-search-container">
+                <span class="help-search-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                </span>
+                <input type="text" id="helpSearchInput" class="help-input" placeholder="¿Cómo podemos ayudarte?">
+            </div>
+
+            <!-- Help Drawer Stack -->
+            <div class="help-stack">
+                <!-- FAQ Accordion -->
+                <div class="help-faq-column">
+                    <h3>Preguntas Frecuentes</h3>
+                    <div id="faqAccordion" class="faq-accordion">
+                        <details class="faq-item" data-keywords="reservar evento servicio inscribirse cupo">
+                            <summary class="faq-question">
+                                <span>¿Cómo puedo reservar un evento o servicio?</span>
+                                <svg class="faq-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </summary>
+                            <p class="faq-answer">Para reservar, navega a la pestaña de "Eventos", selecciona el evento que te interese y haz clic en "Reservar Entrada". Escoge la cantidad de entradas y completa el pago simulado. Tu ticket digital se generará de inmediato en la sección "Mis Tickets".</p>
+                        </details>
+                        <details class="faq-item" data-keywords="descargar ticket digital qr serial mis tickets pdf">
+                            <summary class="faq-question">
+                                <span>¿Cómo descargo y utilizo mi ticket digital?</span>
+                                <svg class="faq-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </summary>
+                            <p class="faq-answer">Todos tus tickets se encuentran guardados en la sección "Mis Tickets". Cada ticket contiene un código serial único y un código de barras. Puedes presentarlo digitalmente desde tu móvil al ingresar al evento para su validación.</p>
+                        </details>
+                        <details class="faq-item" data-keywords="recuperar contraseña codigo cambiar restablecer cuenta">
+                            <summary class="faq-question">
+                                <span>¿Cómo puedo restablecer mi contraseña?</span>
+                                <svg class="faq-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </summary>
+                            <p class="faq-answer">Si olvidaste tu contraseña, en la pantalla de inicio de sesión haz clic en "¿Olvidaste tu contraseña?". Ingresa tu correo para recibir un código de recuperación temporal de 6 dígitos. Úsalo en la pantalla siguiente para ingresar una nueva clave segura.</p>
+                        </details>
+                        <details class="faq-item" data-keywords="cancelar reserva devolver ticket cupos">
+                            <summary class="faq-question">
+                                <span>¿Puedo cancelar una reserva ya confirmada?</span>
+                                <svg class="faq-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </summary>
+                            <p class="faq-answer">Actualmente la plataforma permite confirmaciones inmediatas simuladas. Si requieres cancelar un ticket o liberar cupos para otros usuarios, puedes contactar al administrador del sistema mediante el formulario de soporte técnico adjunto.</p>
+                        </details>
+                        <details class="faq-item" data-keywords="soporte técnico ayuda contacto mensaje">
+                            <summary class="faq-question">
+                                <span>¿Cómo me contacto con soporte técnico?</span>
+                                <svg class="faq-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </summary>
+                            <p class="faq-answer">Puedes escribirnos directamente usando el formulario de soporte que se encuentra a la derecha de este panel de ayuda. Nuestro equipo responderá a tu correo electrónico registrado a la mayor brevedad posible.</p>
+                        </details>
+                    </div>
+                </div>
+
+                <!-- Support Contact Form -->
+                <div class="help-support-column">
+                    <h3>Soporte Técnico</h3>
+                    <form id="supportForm" class="support-form">
+                        <div class="input-group">
+                            <label for="supportSubject">Asunto</label>
+                            <div class="custom-select-wrapper" id="customSelectWrapper">
+                                <!-- Visual custom select trigger -->
+                                <div class="custom-select-trigger" id="customSelectTrigger">
+                                    <span>Seleccione un asunto...</span>
+                                </div>
+                                
+                                <!-- Custom select dropdown list -->
+                                <div class="custom-options-dropdown hidden" id="customOptionsDropdown">
+                                    <div class="custom-option" data-value="reserva">Problema con una Reserva</div>
+                                    <div class="custom-option" data-value="ticket">Ticket no recibido / Código QR</div>
+                                    <div class="custom-option" data-value="acceso">Problemas de Acceso / Contraseña</div>
+                                    <div class="custom-option" data-value="otro">Otra consulta general</div>
+                                </div>
+                                
+                                <select id="supportSubject" required class="help-input help-select hidden-select">
+                                    <option value="" disabled selected hidden>Seleccione un asunto...</option>
+                                    <option value="reserva">Problema con una Reserva</option>
+                                    <option value="ticket">Ticket no recibido / Código QR</option>
+                                    <option value="acceso">Problemas de Acceso / Contraseña</option>
+                                    <option value="otro">Otra consulta general</option>
+                                </select>
+                                <svg class="custom-select-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label for="supportMessage">Mensaje / Detalle de la solicitud</label>
+                            <textarea id="supportMessage" rows="4" placeholder="Escribe detalladamente tu inquietud..." required class="help-input help-textarea"></textarea>
+                        </div>
+                        <button type="submit" class="help-submit-btn" id="btnSubmitSupport">Enviar Solicitud</button>
+                    </form>
+                    <div id="supportSuccessMsg" class="support-success-msg hidden" style="margin-top: 1rem; padding: 1rem; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); border-radius: 10px; display: flex; align-items: center; gap: 0.75rem; color: #10b981;">
+                        <span style="font-weight: 700; font-size: 1.2rem;">✓</span>
+                        <p style="font-size: 0.85rem; margin: 0;">Solicitud enviada correctamente. Nuestro equipo se pondrá en contacto pronto.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reservent Mail Sandbox System Panel -->
+    <div id="sandboxMailPanel" class="sandbox-mail-panel">
+        <div class="sandbox-mail-header" style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--primary);">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 18px; height: 18px;">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
+                </svg>
+                <h4 style="margin: 0; font-size: 0.95rem; font-weight: 700;">Reservent Mail Sandbox</h4>
+            </div>
+            <button id="closeSandboxMailBtn" class="sandbox-mail-close">&times;</button>
+        </div>
+        <div class="sandbox-mail-body">
+            <div class="sandbox-mail-to" id="sandboxMailTo">Para: destinatario@correo.com</div>
+            <div class="sandbox-mail-content">
+                <p>Has recibido una solicitud de recuperación de contraseña de Reservent. Utiliza el siguiente código temporal de seguridad de 6 dígitos para restablecer tu contraseña:</p>
+                <div class="sandbox-code-wrapper">
+                    <span class="sandbox-code-highlight" id="sandboxMailCode" title="Haga clic para copiar">123456</span>
+                    <p style="font-size: 0.65rem; color: var(--text-muted); margin: 0; text-align: center;">(Vence en 15 minutos • Haz clic en el código para copiarlo)</p>
+                </div>
+            </div>
+            <button id="copySandboxCodeBtn" class="sandbox-mail-copy-btn" style="width: 100%; justify-content: center; margin-top: 0.25rem;">Copiar Código OTP</button>
+        </div>
+    </div>
+
+    <!-- Dynamic Legal Glassmorphic Modal -->
+    <div id="legalModal" class="legal-modal-overlay hidden">
+        <div class="legal-modal-glow legal-modal-glow-1"></div>
+        <div class="legal-modal-glow legal-modal-glow-2"></div>
+        <div class="legal-modal-container">
+            <button type="button" class="legal-modal-close" onclick="window.closeLegalModal()">&times;</button>
+            <div class="legal-modal-body" id="legalModalBody">
+                <!-- Content will be injected dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts have been moved to <head> with 'defer' for optimal loading -->
+    <!-- Global Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+    
+</body>
+</html>
